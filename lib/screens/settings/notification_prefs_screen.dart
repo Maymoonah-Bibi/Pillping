@@ -1,0 +1,339 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common_widgets.dart';
+
+// ──────────────────────────────────────────────────────────────
+//  Notification Preferences Screen
+// ──────────────────────────────────────────────────────────────
+class NotificationPrefsScreen extends StatefulWidget {
+  const NotificationPrefsScreen({super.key});
+
+  @override
+  State<NotificationPrefsScreen> createState() =>
+      _NotificationPrefsScreenState();
+}
+
+class _NotificationPrefsScreenState
+    extends State<NotificationPrefsScreen> {
+  bool _push    = true;
+  bool _sms     = true;
+  bool _caregiverAlert = true;
+  bool _lowStock = true;
+  bool _refillReminder = true;
+  int  _snoozeMin = 15;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: const PillPingAppBar(
+          title: 'Notification Preferences', showBack: true),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _sectionHeader('Reminder Channels'),
+          _Switch(
+            title: 'Push Notifications',
+            subtitle: 'Receive in-app push reminders',
+            icon: Icons.notifications_outlined,
+            value: _push,
+            onChanged: (v) => setState(() => _push = v),
+          ),
+          _Switch(
+            title: 'SMS Reminders',
+            subtitle: 'SMS fallback if push not acknowledged',
+            icon: Icons.sms_outlined,
+            value: _sms,
+            onChanged: (v) => setState(() => _sms = v),
+          ),
+          const SizedBox(height: 16),
+
+          _sectionHeader('Alert Types'),
+          _Switch(
+            title: 'Caregiver Missed-Dose Alerts',
+            subtitle: 'Notify caregivers when doses are missed',
+            icon: Icons.supervisor_account_outlined,
+            value: _caregiverAlert,
+            onChanged: (v) => setState(() => _caregiverAlert = v),
+          ),
+          _Switch(
+            title: 'Low Stock Alerts',
+            subtitle: 'Notify 3 days before stock runs out',
+            icon: Icons.inventory_2_outlined,
+            value: _lowStock,
+            onChanged: (v) => setState(() => _lowStock = v),
+          ),
+          _Switch(
+            title: 'Refill Reminders',
+            subtitle: 'Receive estimated restock date reminders',
+            icon: Icons.refresh_outlined,
+            value: _refillReminder,
+            onChanged: (v) => setState(() => _refillReminder = v),
+          ),
+          const SizedBox(height: 16),
+
+          _sectionHeader('Snooze Duration'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$_snoozeMin minutes',
+                    style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary)),
+                Slider(
+                  value: _snoozeMin.toDouble(),
+                  min: 5,
+                  max: 60,
+                  divisions: 11,
+                  activeColor: AppColors.primary,
+                  label: '$_snoozeMin min',
+                  onChanged: (v) =>
+                      setState(() => _snoozeMin = v.round()),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 28),
+
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('Preferences saved!'),
+                  backgroundColor: AppColors.success,
+                  behavior: SnackBarBehavior.floating,
+                ));
+                Navigator.pop(context);
+              },
+              child: const Text('Save Preferences'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionHeader(String title) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 0, 8),
+        child: Text(title,
+            style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+                letterSpacing: 0.5)),
+      );
+}
+
+class _Switch extends StatelessWidget {
+  final String title, subtitle;
+  final IconData icon;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _Switch({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    secondary: Icon(icon, color: AppColors.primary),
+    title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+    subtitle: Text(subtitle,
+        style: GoogleFonts.poppins(
+            fontSize: 12, color: AppColors.textSecondary)),
+    value: value,
+    activeColor: AppColors.primary,
+    onChanged: onChanged,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+  );
+}
+
+// ──────────────────────────────────────────────────────────────
+//  Dose History Screen
+// ──────────────────────────────────────────────────────────────
+class DoseHistoryScreen extends StatelessWidget {
+  const DoseHistoryScreen({super.key});
+
+  static final _history = [
+    _HistoryItem('Panadol Extra', '500mg', DateTime.now().subtract(const Duration(hours: 2)),  true),
+    _HistoryItem('Amoxil',        '250mg', DateTime.now().subtract(const Duration(hours: 8)),  false),
+    _HistoryItem('Brufen',        '400mg', DateTime.now().subtract(const Duration(hours: 12)), true),
+    _HistoryItem('Nexum',         '20mg',  DateTime.now().subtract(const Duration(days: 1)),   true),
+    _HistoryItem('Panadol Extra', '500mg', DateTime.now().subtract(const Duration(days: 1, hours: 2)), true),
+    _HistoryItem('Amoxil',        '250mg', DateTime.now().subtract(const Duration(days: 2)),   true),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final taken  = _history.where((h) => h.taken).length;
+    final missed = _history.length - taken;
+    final pct    = (taken / _history.length * 100).round();
+
+    return Scaffold(
+      appBar: const PillPingAppBar(title: 'Dose History', showBack: true),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          // Adherence summary
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                  colors: [AppColors.primaryDark, AppColors.primary]),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(children: [
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text('Overall Adherence',
+                      style: GoogleFonts.poppins(
+                          fontSize: 12, color: Colors.white70)),
+                  Text('$pct%',
+                      style: GoogleFonts.poppins(
+                          fontSize: 36,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white)),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: taken / _history.length,
+                      backgroundColor: Colors.white24,
+                      valueColor:
+                          const AlwaysStoppedAnimation(Colors.white),
+                      minHeight: 4,
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(width: 16),
+              Column(children: [
+                _StatChip('$taken', 'Taken', AppColors.success),
+                const SizedBox(height: 8),
+                _StatChip('$missed', 'Missed', AppColors.danger),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: 20),
+
+          Text('Recent Doses',
+              style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 10),
+
+          ..._history.map((h) => _HistoryTile(item: h)),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  final String value, label;
+  final Color color;
+  const _StatChip(this.value, this.label, this.color);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+    decoration: BoxDecoration(
+      color: color.withOpacity(0.2),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Column(children: [
+      Text(value,
+          style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Colors.white)),
+      Text(label,
+          style: GoogleFonts.poppins(
+              fontSize: 11, color: Colors.white70)),
+    ]),
+  );
+}
+
+class _HistoryItem {
+  final String name, dosage;
+  final DateTime time;
+  final bool taken;
+  const _HistoryItem(this.name, this.dosage, this.time, this.taken);
+}
+
+class _HistoryTile extends StatelessWidget {
+  final _HistoryItem item;
+  const _HistoryTile({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final timeStr = '${item.time.hour.toString().padLeft(2, '0')}:'
+        '${item.time.minute.toString().padLeft(2, '0')}';
+    final dateStr = item.time.day == DateTime.now().day
+        ? 'Today'
+        : '${item.time.day}/${item.time.month}/${item.time.year}';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.bgCard : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark ? AppColors.divider : Colors.grey.shade200,
+        ),
+      ),
+      child: Row(children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: (item.taken ? AppColors.success : AppColors.danger)
+                .withOpacity(0.1),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            item.taken
+                ? Icons.check_circle_outline
+                : Icons.cancel_outlined,
+            color: item.taken ? AppColors.success : AppColors.danger,
+            size: 20,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+            Text(item.name,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            Text(item.dosage,
+                style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: AppColors.textSecondary)),
+          ]),
+        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(timeStr,
+              style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary)),
+          Text(dateStr,
+              style: GoogleFonts.poppins(
+                  fontSize: 11, color: AppColors.textSecondary)),
+        ]),
+      ]),
+    );
+  }
+}
