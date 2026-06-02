@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "445063882519",
+    "project_id": "pillping-f8d3f",
+    "storage_bucket": "pillping-f8d3f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:445063882519:android:08a1a3da09341427c4b952",
+        "android_client_info": {
+          "package_name": "com.example.pillping"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAkHQyCsLB4gYYf6rprQ4veYC3kDiPLqqo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
